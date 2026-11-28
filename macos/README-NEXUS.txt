@@ -70,6 +70,9 @@ NOTES
 -----
 - No game file is modified or replaced.
 - Steam updates replace the app; install the loader again afterwards.
+- Having issues? Reply in the mod page's Comments/Posts tab and include your Mac
+  model, macOS version, and the log at:
+      ~/Library/Application Support/MelvorModLoader/ModLoaderForMacOS.log
 - This build is experimental and has not been tested on a physical Mac.
 - Windows is not supported. For Windows, use Melvor Mod Loader by falorfrozen:
   https://github.com/falorfrozen-cmd/MelvorModLoader

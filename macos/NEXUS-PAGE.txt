@@ -63,6 +63,16 @@ REQUIREMENTS
 - macOS 14 or newer (the .NET 10 minimum), Apple Silicon or Intel.
 - Melvor Idle 2 from Steam, the native macOS C# build.
 
+HAVING ISSUES?
+If the game does not start, a mod fails, or anything else goes wrong, reply in the
+Comments/Posts tab and include:
+- your Mac model and macOS version (and whether it is a VM),
+- how you installed the loader (GitHub release or the Nexus manual package),
+- the log file: ~/Library/Application Support/MelvorModLoader/ModLoaderForMacOS.log
+
+To start the game without the loader, delete Contents/MacOS/override.cfg inside
+Melvor Idle 2.app. Reinstalling the loader restores it.
+
 CREDITS
 Melvor Idle 2 is made by Games by Malcs. This is an unofficial fan project and contains none of
 the game's files. The included .NET runtime is Microsoft's, under the MIT license.
