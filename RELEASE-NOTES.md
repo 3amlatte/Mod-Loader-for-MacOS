@@ -57,8 +57,8 @@ contract existing mods reference. The product and implementation are Mod Loader 
 
 ## Package
 
-- `ModLoaderForMacOS-1.0.9-macos.zip` - SHA256 in
-  `ModLoaderForMacOS-1.0.9-macos.zip.sha256`
+- `ModLoaderForMacOS-1.0.9-macos.zip` - SHA256
+  `DB371AFCE74AA61B57274B375C9F619759AE4FECB01693B007853AE3D7D043DA`
 
 The macOS package is experimental and has not been run on a physical Mac. The loader and
 all 14 3am mods compile against this API.
