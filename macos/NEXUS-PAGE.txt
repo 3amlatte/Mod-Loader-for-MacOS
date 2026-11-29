@@ -46,6 +46,17 @@ Mod zips contain a top-level mods folder. Extract them into:
 LOG
 ~/Library/Application Support/MelvorModLoader/ModLoaderForMacOS.log
 
+The log records each startup stage, so its last line shows how far the loader got. If
+startup fails early, the error is written to that file and to the temporary folder.
+
+SAFE MODE
+To start with the loader installed but mods, Mod Viewer, and the status line turned
+off, create an empty file named safe-mode in:
+~/Library/Application Support/MelvorModLoader
+
+Delete the file to turn mods back on. Safe mode still runs the loader, so it does
+not help if the game fails before the loader starts.
+
 WINDOWS
 This package is macOS-only. For Windows, use Melvor Mod Loader by falorfrozen:
 https://github.com/falorfrozen-cmd/MelvorModLoader
@@ -67,11 +78,18 @@ HAVING ISSUES?
 If the game does not start, a mod fails, or anything else goes wrong, reply in the
 Comments/Posts tab and include:
 - your Mac model and macOS version (and whether it is a VM),
-- how you installed the loader (GitHub release or the Nexus manual package),
-- the log file: ~/Library/Application Support/MelvorModLoader/ModLoaderForMacOS.log
+- the loader version and how you installed it (GitHub release or the Nexus manual package),
+- the log file above, and the game's own log, usually:
+  ~/Library/Application Support/Games By Malcs/Melvor Idle 2/logs/godot.log
 
-To start the game without the loader, delete Contents/MacOS/override.cfg inside
-Melvor Idle 2.app. Reinstalling the loader restores it.
+Two quick tests:
+1. Delete Contents/MacOS/override.cfg inside Melvor Idle 2.app and start the game.
+   That removes the loader completely. If it still fails, the loader is not the
+   cause. Reinstalling the loader restores the file.
+2. In Steam, open Melvor Idle 2 -> Properties -> Launch Options and try
+   --rendering-driver opengl3, then --rendering-driver mobile.
+
+For mods only, use safe mode above instead of removing the loader.
 
 CREDITS
 Melvor Idle 2 is made by Games by Malcs. This is an unofficial fan project and contains none of

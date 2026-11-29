@@ -25,10 +25,14 @@ public static class Loader
         try
         {
             s_tree = (SceneTree)Engine.GetMainLoop();
+            Log.Stage("scene tree ready");
             Hotkeys.Start();
+            Log.Stage("hotkeys ready");
             LoadMods();
+            Log.Stage("mods loaded");
             s_tree.ProcessFrame += EveryFrame;
             ShowBanner();
+            Log.Stage("banner shown");
 
             if (!s_loaded.Any(name => name.Equals("ModViewer", StringComparison.OrdinalIgnoreCase)))
             {

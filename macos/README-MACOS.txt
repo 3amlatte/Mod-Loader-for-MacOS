@@ -1,4 +1,4 @@
-Mod Loader for MacOS 1.0.8 for macOS (experimental)
+Mod Loader for MacOS 1.0.9 for macOS (experimental)
 =================================================
 
 This is Mod Loader for MacOS, an independent loader for Melvor Idle 2. It keeps the public
@@ -38,7 +38,7 @@ instead; open it in a text editor first if you want to see what it runs.
 If macOS says it cannot open the .command, right-click it and choose Open.
 If that still fails, run the same install from Terminal:
 
-       cd ~/Downloads/ModLoaderForMacOS-1.0.7-macos
+       cd ~/Downloads/ModLoaderForMacOS-1.0.9-macos
        bash install.sh
 
 The script finds the game in the usual Steam folder; if it cannot, it stops and
@@ -150,9 +150,34 @@ Log
 ---
     ~/Library/Application Support/MelvorModLoader/ModLoaderForMacOS.log
 
-It is rewritten on every start. The install script's own log is install.log in
-the same folder. If Application Support is not writable, the loader falls back
-to the game folder and then /tmp.
+It is rewritten on every start and records each startup stage, so the last stage
+line shows how far startup got. A failure before the loader starts is written to
+that file and to the temporary folder too. The install script's own log is
+install.log in the same folder. If Application Support is not writable, the
+loader falls back to the game folder and then /tmp.
+
+
+Safe mode
+---------
+Create an empty file named safe-mode in:
+
+    ~/Library/Application Support/MelvorModLoader
+
+The game then starts with mods, Mod Viewer, hotkeys, and the blue status line
+turned off. Delete the file to turn them back on. Safe mode still runs the
+loader; to test without the loader, delete override.cfg (below).
+
+
+If the game does not start
+--------------------------
+1. Delete Contents/MacOS/override.cfg inside the app. That removes the loader
+   completely; if the game still fails, the loader is not the cause.
+   Reinstalling the loader restores the file.
+2. In Steam, open Melvor Idle 2 -> Properties -> Launch Options and try
+   --rendering-driver opengl3, then --rendering-driver mobile.
+3. If you report it, include your Mac model, macOS version, whether it is a VM,
+   the loader log above, and the game's own log, usually:
+       ~/Library/Application Support/Games By Malcs/Melvor Idle 2/logs/godot.log
 
 
 Uninstall

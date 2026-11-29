@@ -1,9 +1,9 @@
-Mod Loader for MacOS 1.0.8 for macOS (manual install)
+Mod Loader for MacOS 1.0.9 for macOS (manual install)
 =====================================================
 
 This is the Nexus package. It contains no installer scripts or .app bundles.
 The GitHub release has the one-click installer if you prefer it:
-https://github.com/3amlatte/Mod-Loader-for-MacOS/releases/tag/v1.0.8
+https://github.com/3amlatte/Mod-Loader-for-MacOS/releases
 
 
 REQUIREMENTS
@@ -70,9 +70,16 @@ NOTES
 -----
 - No game file is modified or replaced.
 - Steam updates replace the app; install the loader again afterwards.
+- Safe mode: create an empty file named safe-mode in
+  ~/Library/Application Support/MelvorModLoader to start with mods, Mod Viewer,
+  and the status line off. Delete it to turn them back on.
 - Having issues? Reply in the mod page's Comments/Posts tab and include your Mac
-  model, macOS version, and the log at:
+  model, macOS version (and whether it is a VM), the loader version, and:
       ~/Library/Application Support/MelvorModLoader/ModLoaderForMacOS.log
+  The log records each startup stage; its last stage line shows how far it got.
+  If the game does not start, also try deleting Contents/MacOS/override.cfg. That
+  removes the loader completely; if the game still fails, the loader is not the
+  cause. Reinstalling restores the file.
 - This build is experimental and has not been tested on a physical Mac.
 - Windows is not supported. For Windows, use Melvor Mod Loader by falorfrozen:
   https://github.com/falorfrozen-cmd/MelvorModLoader

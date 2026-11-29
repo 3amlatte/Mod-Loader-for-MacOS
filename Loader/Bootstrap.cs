@@ -52,6 +52,16 @@ internal static class Bootstrap
 
         StartGodot(godotDllHandle, outManagedCallbacks, unmanagedCallbacks, unmanagedCallbacksSize);
         Log.Write("Game started");
+
+        // Safe mode: create an empty file named "safe-mode" in ~/Library/Application Support/MelvorModLoader
+        // to start the game with mods, Mod Viewer and the banner turned off.
+        if (File.Exists(Path.Combine(SupportDir(), "safe-mode")))
+        {
+            Log.Write("Safe mode: mods and Mod Viewer are off. Delete the safe-mode file to turn them back on.");
+            return;
+        }
+
+        Log.Stage("starting the loader");
         Loader.Begin();
     }
 
@@ -62,9 +72,13 @@ internal static class Bootstrap
     {
         DllImportResolver resolver = new Godot.NativeInterop.GodotDllImportResolver(godotDllHandle).OnResolveDllImport;
         NativeLibrary.SetDllImportResolver(typeof(Godot.GodotObject).Assembly, resolver);
+        Log.Stage("import resolver set");
         Godot.NativeInterop.NativeFuncs.Initialize(unmanagedCallbacks, unmanagedCallbacksSize);
+        Log.Stage("native functions initialized");
         Godot.Bridge.ManagedCallbacks.Create(outManagedCallbacks);
+        Log.Stage("managed callbacks created");
         Godot.Bridge.ScriptManagerBridge.LookupScriptsInAssembly(typeof(GamesByMalcs.Melvor2.Game).Assembly);
+        Log.Stage("game scripts registered");
     }
 
     static string PickModsDir()

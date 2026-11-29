@@ -27,6 +27,9 @@ new; it is **not** the original Melvor Mod Loader.
   untouched managed code. No game file is modified or replaced.
 - On macOS, mods, settings, and logs live in `~/Library/Application Support/MelvorModLoader`,
   outside the signed `.app`, so game updates do not delete them.
+- **Safe mode:** create an empty file named `safe-mode` in
+  `~/Library/Application Support/MelvorModLoader` to start with mods, Mod Viewer, hotkeys, and
+  the status line turned off. Delete the file to turn them back on.
 
 ## Install (macOS)
 
@@ -47,6 +50,19 @@ running them. If the game is somewhere else:
 ```bash
 bash install.sh "/path/to/Melvor Idle 2.app"
 ```
+
+## Troubleshooting
+
+The log is `~/Library/Application Support/MelvorModLoader/ModLoaderForMacOS.log`. It records each
+startup stage, so its last line shows how far startup got. Failures before the loader starts are
+written there and to the temporary folder.
+
+- **Game does not start:** delete `Contents/MacOS/override.cfg` inside `Melvor Idle 2.app` to run
+  without the loader. If it still fails, the loader is not the cause. Reinstalling restores the
+  file.
+- **Mods only:** use safe mode above; the loader still runs.
+- **Launch options:** in Steam, open Melvor Idle 2 -> Properties -> Launch Options and try
+  `--rendering-driver opengl3`, then `--rendering-driver mobile`.
 
 ## Compatibility
 

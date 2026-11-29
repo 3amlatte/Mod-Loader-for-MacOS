@@ -95,5 +95,14 @@ No `.app` is opened. The script:
   used at compile time (expected: yes, same project and version).
 - Steam updates: they replace the bundle, so the install script has to be rerun.
 
-If the game does not start, delete `Contents/MacOS/override.cfg` first; `MelvorModLoader.log`
-in Application Support (or the game folder, or `/tmp`) says where it stopped.
+If the game does not start, delete `Contents/MacOS/override.cfg` first;
+`ModLoaderForMacOS.log` in Application Support (or the game folder, or `/tmp`) says where it
+stopped: its last `stage:` line is the last step that ran.
+
+## Safe mode
+
+Creating an empty file named `safe-mode` in
+`~/Library/Application Support/MelvorModLoader` makes `Bootstrap.Run` skip `Loader.Begin()`,
+so no mods, Mod Viewer, hotkeys, or status line are started. The game's own managed code still
+starts through `StartGodot`, so safe mode separates a mod problem from a game or loader startup
+problem. It does not skip `StartGodot`; deleting `override.cfg` does.

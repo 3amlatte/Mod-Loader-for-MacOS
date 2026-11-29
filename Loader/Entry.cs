@@ -18,7 +18,7 @@ internal static class Main
         }
         catch (Exception error)
         {
-            MelvorModLoader.Log.Write("STARTUP ERROR: " + error);
+            MelvorModLoader.Log.Failure("STARTUP ERROR: " + error);
             return 0;
         }
     }

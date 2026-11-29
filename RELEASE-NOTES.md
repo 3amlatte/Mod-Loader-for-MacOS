@@ -1,4 +1,4 @@
-# Mod Loader for MacOS 1.0.8
+# Mod Loader for MacOS 1.0.9
 
 An independent mod loader for **Melvor Idle 2**, packaged for macOS on Apple Silicon and Intel.
 
@@ -9,15 +9,16 @@ It implements the same public mod API as Melvor Mod Loader (`IMod`, `ModContext`
 `GameAccess`, `ModWindow`, `Hotkeys`) so existing mod DLLs load unchanged. The
 implementation is new; it is not the original loader.
 
-## Changes in 1.0.8
+## Changes in 1.0.9
 
-- Updated Mod Viewer to 0.1.13.
-- Mod Viewer's Required lock now applies only on macOS, so Windows users can still disable it.
-
-## Changes in 1.0.7
-
-- Added **Backup Saver** as a preinstalled mod. It copies saves after startup and each local
-  save, and keeps the five newest dated backups.
+- Added **safe mode**. Create an empty file named `safe-mode` in
+  `~/Library/Application Support/MelvorModLoader` to start the game with mods, Mod Viewer,
+  and the status line turned off. Delete the file to turn them back on.
+- The log now records each startup stage, so its last line shows how far startup got.
+- A failure before the loader starts is now written to the log in Application Support and to
+  the temporary folder, instead of only the session log.
+- The Nexus and README troubleshooting notes now cover the game's own log and the
+  `--rendering-driver` launch options.
 
 ## Features
 
@@ -56,8 +57,8 @@ contract existing mods reference. The product and implementation are Mod Loader 
 
 ## Package
 
-- `ModLoaderForMacOS-1.0.8-macos.zip` - SHA256
-  `228018476C1D532D66C5C801F7DA4A158FBAF9C53564CC7C249E14A38B218C38`
+- `ModLoaderForMacOS-1.0.9-macos.zip` - SHA256 in
+  `ModLoaderForMacOS-1.0.9-macos.zip.sha256`
 
 The macOS package is experimental and has not been run on a physical Mac. The loader and
 all 14 3am mods compile against this API.
