@@ -1,4 +1,4 @@
-Mod Loader for MacOS 1.0.9 for macOS (experimental)
+Mod Loader for MacOS 1.0.10 for macOS (experimental)
 =================================================
 
 This is Mod Loader for MacOS, an independent loader for Melvor Idle 2. It keeps the public
@@ -38,7 +38,7 @@ instead; open it in a text editor first if you want to see what it runs.
 If macOS says it cannot open the .command, right-click it and choose Open.
 If that still fails, run the same install from Terminal:
 
-       cd ~/Downloads/ModLoaderForMacOS-1.0.9-macos
+       cd ~/Downloads/ModLoaderForMacOS-1.0.10-macos
        bash install.sh
 
 The script finds the game in the usual Steam folder; if it cannot, it stops and

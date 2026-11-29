@@ -44,7 +44,7 @@ internal static class Bootstrap
         Log.Write($"{ProductName} {Version} starting (.NET {Environment.Version})");
 
         GameDataDir = LocateGameData();
-        Log.Write("Game data folder: " + GameDataDir);
+        Log.Write($"Game data folder: {GameDataDir} ({RuntimeInformation.ProcessArchitecture})");
 
         Alc = AssemblyLoadContext.GetLoadContext(self)!;
         ProbeDirs.Add(GameDataDir);
@@ -110,14 +110,34 @@ internal static class Bootstrap
             roots.Add(Path.Combine(parent, "MacOS"));
         }
 
+        // A universal game app has one data folder per architecture. Loading the other
+        // architecture's assembly fails with FileLoadException, so prefer our own.
+        string preferred = RuntimeInformation.ProcessArchitecture switch
+        {
+            Architecture.Arm64 => "_arm64",
+            Architecture.X64 => "_x86_64",
+            _ => string.Empty,
+        };
+
+        string? fallback = null;
         foreach (string root in roots)
         {
             if (!Directory.Exists(root)) continue;
 
-
             foreach (string candidate in Directory.GetDirectories(root, "data_*"))
-                if (File.Exists(Path.Combine(candidate, GameAssembly + ".dll")))
+            {
+                if (!File.Exists(Path.Combine(candidate, GameAssembly + ".dll"))) continue;
+                if (preferred.Length > 0 && candidate.EndsWith(preferred, StringComparison.OrdinalIgnoreCase))
                     return candidate;
+                fallback ??= candidate;
+            }
+        }
+
+        if (fallback != null)
+        {
+            if (preferred.Length > 0)
+                Log.Write($"Game data folder does not match this process ({RuntimeInformation.ProcessArchitecture}): {fallback}");
+            return fallback;
         }
 
         throw new DirectoryNotFoundException(

@@ -1,4 +1,4 @@
-# Mod Loader for MacOS 1.0.9
+# Mod Loader for MacOS 1.0.10
 
 An independent mod loader for **Melvor Idle 2**, packaged for macOS on Apple Silicon and Intel.
 
@@ -9,6 +9,17 @@ It implements the same public mod API as Melvor Mod Loader (`IMod`, `ModContext`
 `GameAccess`, `ModWindow`, `Hotkeys`) so existing mod DLLs load unchanged. The
 implementation is new; it is not the original loader.
 
+## Changes in 1.0.10
+
+- Fixed a startup crash on Macs whose game app has both an ARM and an Intel data folder.
+  The loader could pick `data_GamesByMalcs.Melvor2_macos_x86_64` while running as ARM (or the
+  reverse), fail to load the game's assembly, and leave the game to crash. It now picks the
+  folder that matches the running process.
+- The log now shows the process architecture next to the game data folder, for example
+  `Game data folder: ... (Arm64)`.
+- If no matching folder exists, the log names the folder it used instead of failing without
+  an explanation.
+
 ## Changes in 1.0.9
 
 - Added **safe mode**. Create an empty file named `safe-mode` in
@@ -17,8 +28,6 @@ implementation is new; it is not the original loader.
 - The log now records each startup stage, so its last line shows how far startup got.
 - A failure before the loader starts is now written to the log in Application Support and to
   the temporary folder, instead of only the session log.
-- The Nexus and README troubleshooting notes now cover the game's own log and the
-  `--rendering-driver` launch options.
 
 ## Features
 
@@ -57,8 +66,8 @@ contract existing mods reference. The product and implementation are Mod Loader 
 
 ## Package
 
-- `ModLoaderForMacOS-1.0.9-macos.zip` - SHA256
-  `DB371AFCE74AA61B57274B375C9F619759AE4FECB01693B007853AE3D7D043DA`
+- `ModLoaderForMacOS-1.0.10-macos.zip` - SHA256
+  `67CEED60877A3D1AA249468E47E59F0489FA3DA06BD88E93DEFA7C1B31AC2A53`
 
 The macOS package is experimental and has not been run on a physical Mac. The loader and
 all 14 3am mods compile against this API.
