@@ -7,8 +7,12 @@
 #
 # What it changes inside the .app:
 #   Contents/MacOS/override.cfg                         new
-#   Contents/Resources/data_MelvorModLoader_macos_*     new
+#   <folder next to the game data>/data_MelvorModLoader_<same suffix>   new
 # Nothing else, and no game file is modified.
+#
+# Game updates may rename or move the data folder. This script finds the folder by
+# its GamesByMalcs.Melvor2.dll instead of assuming one fixed name, and uses the
+# architecture of the running Mac or game executable.
 
 set -euo pipefail
 
@@ -17,6 +21,15 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 say()  { printf '%s\n' "$*"; }
 warn() { printf 'Warning: %s\n' "$*" >&2; }
 die()  { printf 'Error: %s\n' "$*" >&2; exit 1; }
+
+# macOS App Management can stop Terminal from changing another app. When that
+# happens every write fails with "Operation not permitted", which looks like a
+# loader problem. Say what to change instead.
+permission_hint() {
+    warn "macOS may be blocking this Terminal from changing the app."
+    warn "Open System Settings > Privacy & Security > App Management, turn Terminal on,"
+    warn "quit Terminal, open it again, and run the installer again."
+}
 
 APP=${1:-}
 if [ -z "$APP" ]; then
@@ -52,42 +65,155 @@ if pgrep -f "$EXE" >/dev/null 2>&1; then
     die "Melvor Idle 2 is running. Quit it, then run this again."
 fi
 
-say "Installing Mod Loader for MacOS into:"
-say "  $APP"
-say ""
+# The loader's own .NET runtime is architecture-specific. Work out which one the
+# game will run: a thin executable tells us directly; a universal one uses the Mac.
+GAME_ARCH=""
+if command -v lipo >/dev/null 2>&1 && [ -f "$EXE" ]; then
+    exe_archs=$(lipo -archs "$EXE" 2>/dev/null || true)
+    case "$exe_archs" in
+        *arm64*x86_64*|*x86_64*arm64*)
+            if [ "$(sysctl -n hw.optional.arm64 2>/dev/null || echo 0)" = "1" ]; then
+                GAME_ARCH=arm64
+            else
+                GAME_ARCH=x64
+            fi
+            ;;
+        *arm64*)  GAME_ARCH=arm64 ;;
+        *x86_64*) GAME_ARCH=x64 ;;
+    esac
+fi
+if [ -z "$GAME_ARCH" ]; then
+    case "$(uname -m)" in
+        arm64|aarch64) GAME_ARCH=arm64 ;;
+        *)             GAME_ARCH=x64   ;;
+    esac
+fi
+
+# Reads the architecture of the game's bundled .NET runtime. A universal runtime
+# works with either loader, so the executable's architecture is used for it.
+native_arch() {
+    dir=$1
+    for file in "$dir/libcoreclr.dylib" "$dir/libhostfxr.dylib"; do
+        [ -f "$file" ] || continue
+        command -v lipo >/dev/null 2>&1 || continue
+        archs=$(lipo -archs "$file" 2>/dev/null || true)
+        case "$archs" in
+            *arm64*x86_64*|*x86_64*arm64*) printf 'universal' ;;
+            *arm64*)                        printf 'arm64' ;;
+            *x86_64*)                       printf 'x64' ;;
+            *)                              printf '' ;;
+        esac
+        return
+    done
+    printf ''
+}
+
+# Use the folder suffix when it is one of the names we know; otherwise fall back
+# to the game's architecture. This keeps working if the exporter renames folders.
+folder_arch() {
+    dir=$1
+    suffix=$2
+    detected=$(native_arch "$dir")
+    case "$detected" in
+        arm64|x64) printf '%s' "$detected"; return ;;
+        universal) printf '%s' "$GAME_ARCH"; return ;;
+    esac
+    case "$suffix" in
+        *arm64*|*aarch64*)       printf 'arm64' ;;
+        *x86_64*|*x64*|*intel*)  printf 'x64' ;;
+        *)                       printf '%s' "$GAME_ARCH" ;;
+    esac
+}
+
+loader_source() {
+    arch=$1
+    for dir in "$HERE/$arch"/data_MelvorModLoader_*; do
+        [ -d "$dir" ] && { printf '%s' "$dir"; return; }
+    done
+    printf ''
+}
 
 installed=0
-for base in "$RES" "$MACOS"; do
-    [ -d "$base" ] || continue
-    for game_data in "$base"/data_GamesByMalcs.Melvor2_*; do
-        [ -d "$game_data" ] || continue
-        [ -f "$game_data/GamesByMalcs.Melvor2.dll" ] || continue
 
-        name=$(basename "$game_data")
-        suffix=${name#data_GamesByMalcs.Melvor2_}
-        [ "$suffix" = "$name" ] && continue
-
-        case "$suffix" in
-            macos_arm64)  arch=arm64 ;;
-            macos_x86_64) arch=x64   ;;
-            *) warn "Skipping unknown game data folder: $name"; continue ;;
-        esac
-
-        src="$HERE/$arch/data_MelvorModLoader_$suffix"
-        if [ ! -d "$src" ]; then
-            warn "This package has no $arch loader (expected $src); skipping $suffix"
-            continue
+cleanup_on_error() {
+    status=$?
+    if [ "$status" -ne 0 ] && [ "${installed:-0}" -eq 0 ]; then
+        # Never leave a stale override.cfg pointing at a loader that is not there.
+        if [ -f "$MACOS/override.cfg" ]; then
+            rm -f "$MACOS/override.cfg" 2>/dev/null || true
+            warn "Removed Contents/MacOS/override.cfg so the game can start without the loader."
         fi
+    fi
+    exit "$status"
+}
+trap cleanup_on_error EXIT
 
-        dest="$base/data_MelvorModLoader_$suffix"
-        say "  $arch loader -> ${dest#$APP/}"
-        rm -rf "$dest"
-        cp -R "$src" "$dest"
-        installed=$((installed + 1))
-    done
+say "Installing Mod Loader for MacOS into:"
+say "  $APP"
+say "  loader architecture: $GAME_ARCH"
+say ""
+
+# Find every managed game data folder, wherever the current export puts it.
+# `find` without -maxdepth keeps this working on the BSD find shipped with macOS.
+game_data_list=$(find "$APP/Contents" -type d -name 'data_GamesByMalcs.Melvor2_*' 2>/dev/null || true)
+
+old_ifs=$IFS
+IFS='
+'
+for game_data in $game_data_list; do
+    IFS=$old_ifs
+    [ -d "$game_data" ] || continue
+    [ -f "$game_data/GamesByMalcs.Melvor2.dll" ] || continue
+
+    base=$(dirname "$game_data")
+    name=$(basename "$game_data")
+    suffix=${name#data_GamesByMalcs.Melvor2_}
+    [ "$suffix" = "$name" ] && continue
+
+    arch=$(folder_arch "$game_data" "$suffix")
+    src=$(loader_source "$arch")
+    if [ -z "$src" ]; then
+        warn "This package has no $arch loader; skipping $suffix"
+        continue
+    fi
+
+    dest="$base/data_MelvorModLoader_$suffix"
+    stage="$base/.MelvorModLoader_$suffix.new.$$"
+    say "  $arch loader -> ${dest#$APP/}"
+
+    rm -rf "$stage"
+    if ! cp -R "$src" "$stage"; then
+        rm -rf "$stage"
+        permission_hint
+        die "Could not copy the loader to $dest"
+    fi
+    rm -rf "$dest"
+    mv "$stage" "$dest"
+    installed=$((installed + 1))
 done
+IFS=$old_ifs
 
-[ "$installed" -gt 0 ] || die "No C# data folder (data_GamesByMalcs.Melvor2_macos_*) found. Is this the Steam C# build of Melvor Idle 2?"
+if [ "$installed" -eq 0 ]; then
+    die "No C# data folder (data_GamesByMalcs.Melvor2_*) with GamesByMalcs.Melvor2.dll found. Is this the Steam C# build of Melvor Idle 2?"
+fi
+
+# Remove loader folders left behind by an older layout, so Godot cannot pick a
+# stale one after a game update renamed or moved the data folder.
+loader_list=$(find "$APP/Contents" -type d -name 'data_MelvorModLoader_*' 2>/dev/null || true)
+old_ifs=$IFS
+IFS='
+'
+for dir in $loader_list; do
+    IFS=$old_ifs
+    [ -d "$dir" ] || continue
+    base=$(dirname "$dir")
+    suffix=${dir##*/data_MelvorModLoader_}
+    if [ ! -d "$base/data_GamesByMalcs.Melvor2_$suffix" ]; then
+        rm -rf "$dir"
+        say "  removed stale loader -> ${dir#$APP/}"
+    fi
+done
+IFS=$old_ifs
 
 cat > "$MACOS/override.cfg" <<'EOF'
 [dotnet]
@@ -174,8 +300,12 @@ else
 EOF
             fi
             if ! codesign --force --options runtime --entitlements "$entitlement_file" --sign - "$EXE" >/dev/null 2>&1; then
-                warn "codesign failed. The loader is installed; if macOS refuses to start the game, run:"
+                warn "codesign failed. The loader is installed; if the game will not start:"
+                permission_hint
+                warn "Then run:"
                 warn "  codesign --force --deep --sign - \"$APP\""
+                warn "If that still fails, run it without --deep:"
+                warn "  codesign --force --sign - \"$APP\""
             fi
             rm -rf "$sign_tmp"
         fi

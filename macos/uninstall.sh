@@ -45,15 +45,20 @@ if [ -f "$MACOS/override.cfg" ]; then
     removed=$((removed + 1))
 fi
 
-for base in "$RES" "$MACOS"; do
-    [ -d "$base" ] || continue
-    for dir in "$base"/data_MelvorModLoader_macos_*; do
-        [ -d "$dir" ] || continue
-        rm -rf "$dir"
-        say "Removed ${dir#$APP/}"
-        removed=$((removed + 1))
-    done
+# The game data folder may have been renamed or moved by an update, so remove
+# every loader folder under Contents instead of only the two usual names.
+loader_list=$(find "$APP/Contents" -type d -name 'data_MelvorModLoader_*' 2>/dev/null || true)
+old_ifs=$IFS
+IFS='
+'
+for dir in $loader_list; do
+    IFS=$old_ifs
+    [ -d "$dir" ] || continue
+    rm -rf "$dir"
+    say "Removed ${dir#$APP/}"
+    removed=$((removed + 1))
 done
+IFS=$old_ifs
 
 [ "$removed" -gt 0 ] || warn "The loader did not look installed; nothing was removed."
 

@@ -51,6 +51,9 @@ if (-not $Version) {
     $node = $xml.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1
     $Version = if ($node) { [string] $node.Version } else { '0.0.0' }
 }
+# PowerShell variable names are case-insensitive. Keep the package version in a
+# distinct variable so the $zipVersion values below cannot overwrite it.
+$LoaderVersion = $Version
 
 if (-not $GameData) { $GameData = $env:MELVOR_GAMEDATA }
 
@@ -73,8 +76,8 @@ if (-not $ModViewerZip) {
     $candidates = @(Get-ChildItem -LiteralPath $siblingDist -Filter 'ModViewer-*.zip' -File -ErrorAction SilentlyContinue |
         ForEach-Object {
             $match = [regex]::Match($_.Name, 'ModViewer-([0-9]+(?:\.[0-9]+)*)\.zip$')
-            $version = if ($match.Success) { [version] $match.Groups[1].Value } else { [version] '0.0.0' }
-            [pscustomobject]@{ File = $_.FullName; Version = $version }
+            $zipVersion = if ($match.Success) { [version] $match.Groups[1].Value } else { [version] '0.0.0' }
+            [pscustomobject]@{ File = $_.FullName; Version = $zipVersion }
         } |
         Sort-Object Version -Descending)
     if ($candidates.Count -gt 0) { $ModViewerZip = $candidates[0].File }
@@ -90,8 +93,8 @@ if (-not $BackupSaverZip) {
     $candidates = @(Get-ChildItem -LiteralPath $siblingDist -Filter 'BackupSaver-*.zip' -File -ErrorAction SilentlyContinue |
         ForEach-Object {
             $match = [regex]::Match($_.Name, 'BackupSaver-([0-9]+(?:\.[0-9]+)*)\.zip$')
-            $version = if ($match.Success) { [version] $match.Groups[1].Value } else { [version] '0.0.0' }
-            [pscustomobject]@{ File = $_.FullName; Version = $version }
+            $zipVersion = if ($match.Success) { [version] $match.Groups[1].Value } else { [version] '0.0.0' }
+            [pscustomobject]@{ File = $_.FullName; Version = $zipVersion }
         } |
         Sort-Object Version -Descending)
     if ($candidates.Count -gt 0) { $BackupSaverZip = $candidates[0].File }
@@ -104,11 +107,11 @@ if ($BackupSaverZip -and -not (Test-Path -LiteralPath $BackupSaverZip)) {
 $stageRoot = Join-Path $outDir 'stage'
 $publishRoot = Join-Path $outDir '_publish'
 $packageSuffix = if ($ScriptFree) { '-manual' } else { '' }
-$packageName = "ModLoaderForMacOS-$Version-macos$packageSuffix"
+$packageName = "ModLoaderForMacOS-$LoaderVersion-macos$packageSuffix"
 $packageRoot = Join-Path $stageRoot $packageName
 $zipPath = Join-Path $outDir "$packageName.zip"
 
-Write-Host "Mod Loader for MacOS $Version for macOS"
+Write-Host "Mod Loader for MacOS $LoaderVersion for macOS"
 Write-Host "  game data:  $GameData"
 Write-Host "  Mod Viewer: $(if ($ModViewerZip) { $ModViewerZip } else { '(not found)' })"
 Write-Host "  Backup Saver: $(if ($BackupSaverZip) { $BackupSaverZip } else { '(not found)' })"
@@ -136,7 +139,11 @@ foreach ($arch in $Architectures) {
         "-p:GameData=$GameData" -p:UseAppHost=false -o $publishDir
     if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed for $($info.Rid) (exit $LASTEXITCODE)." }
 
-    $dest = Join-Path (Join-Path $packageRoot $arch) $info.Folder
+    # The manual (Nexus) package keeps the loader folders at the top level so a user
+    # cannot copy the outer arm64/x64 folder by mistake. The scripted package keeps
+    # arm64/ and x64/ because install.sh selects the folder by architecture.
+    $dest = if ($ScriptFree) { Join-Path $packageRoot $info.Folder }
+            else { Join-Path (Join-Path $packageRoot $arch) $info.Folder }
     New-Item -ItemType Directory -Force -Path $dest | Out-Null
     Copy-Item -Path (Join-Path $publishDir '*') -Destination $dest -Recurse -Force
 

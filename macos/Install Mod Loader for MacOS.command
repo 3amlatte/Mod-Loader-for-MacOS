@@ -17,8 +17,13 @@ if [ ! -f "$HERE/install.sh" ]; then
     exit 1
 fi
 
-bash "$HERE/install.sh" "$@"
-status=$?
+# Keep a copy of the output so support can read it even after the window closes.
+SUPPORT="$HOME/Library/Application Support/MelvorModLoader"
+mkdir -p "$SUPPORT" 2>/dev/null || true
+LOG="$SUPPORT/install.log"
+
+bash "$HERE/install.sh" "$@" 2>&1 | tee "$LOG"
+status=${PIPESTATUS[0]}
 
 echo
 if [ "$status" -eq 0 ]; then
@@ -26,6 +31,7 @@ if [ "$status" -eq 0 ]; then
 else
     echo "Install failed. Read the messages above."
 fi
+echo "Log: $LOG"
 echo
 read -n 1 -s -r -p "Press any key to close..."
 exit "$status"

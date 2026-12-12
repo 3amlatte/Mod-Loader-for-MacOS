@@ -16,13 +16,15 @@ must sit next to the executable inside `Contents/MacOS/` (Godot's `override.cfg`
 executable's directory, and on macOS that is the bundle's `Contents/MacOS`).
 
 When `override.cfg` replaces `dotnet/project/assembly_name` with `MelvorModLoader`, Godot looks
-for `Contents/Resources/data_MelvorModLoader_macos_<arch>`, which is exactly what the install
-script creates. The loader's own `FindGameDataDir` then finds the game's `data_GamesByMalcs.Melvor2_*`
-folder next to it, and the logger/mod folder move to
+for `Contents/Resources/data_MelvorModLoader_macos_<arch>`. The install script now uses the
+suffix of the game's own `data_GamesByMalcs.Melvor2_*` folder, so a renamed or universal folder
+still gets a loader next to it. The loader's own `LocateGameData` then finds that folder (or
+searches deeper in the app if an update moved it), and the logger/mod folder live in
 `~/Library/Application Support/MelvorModLoader` so runtime files do not modify the signed bundle.
 
 Arch names come from the export features: `arm64` and `x86_64`. A universal export writes one
-data folder per architecture; the install script copies the matching loader for each one it finds.
+data folder per architecture; the install script reads the native runtime with `lipo` when
+possible and falls back to the game executable's architecture for unknown names.
 
 `-ModViewerZip` is optional: without it the packaging script looks for the newest
 `ModViewer-*.zip` in `../melvor-idle-2-mods/dist` and bundles that. Only one
@@ -42,7 +44,7 @@ Both runtime identifiers are packaged:
 ModLoaderForMacOS-<version>-macos/
   arm64/data_MelvorModLoader_macos_arm64/     payload, copied into Contents/Resources
   x64/data_MelvorModLoader_macos_x86_64/
-  mods/ModViewer/                             bundled Mod Viewer 0.1.13
+  mods/ModViewer/                             bundled Mod Viewer 0.1.15
   mods/BackupSaver/                           preinstalled save backup mod 0.1.0
   Install Mod Loader for MacOS.command        double-click wrapper for install.sh
   Uninstall Mod Loader for MacOS.command      double-click wrapper for uninstall.sh
@@ -52,6 +54,10 @@ ModLoaderForMacOS-<version>-macos/
   override.cfg
   LICENSE.txt
 ```
+
+The Nexus (`-manual`) package is the same, except that the two loader folders sit at the top
+level (`data_MelvorModLoader_macos_arm64/`, `data_MelvorModLoader_macos_x86_64/`) so a manual
+copy cannot pick the outer `arm64`/`x64` folder by mistake. It has no scripts.
 
 There is no installer `.app`. Opening an unsigned app is the exact Gatekeeper
 prompt this package avoids. The `.command` files and `install.sh` are readable
@@ -70,9 +76,10 @@ bash install.sh ["/path/to/Melvor Idle 2.app"]
 No `.app` is opened. The script:
 
 1. finds the `.app` (default Steam library, then `/Applications`);
-2. matches each `data_GamesByMalcs.Melvor2_macos_*` folder to a loader folder;
-3. copies the loader folders into `Contents/Resources`;
-4. writes `Contents/MacOS/override.cfg`;
+2. finds every `data_GamesByMalcs.Melvor2_*` folder and reads its architecture;
+3. copies the matching loader next to each game data folder, using the same suffix;
+4. writes `Contents/MacOS/override.cfg` only after at least one loader is installed;
+   if it cannot install, it removes a stale `override.cfg` so the game still starts;
 5. creates `~/Library/Application Support/MelvorModLoader/mods`;
 6. always installs the required bundled `mods/ModViewer` and warns if another
    ModViewer exists under a different folder;
@@ -82,6 +89,12 @@ No `.app` is opened. The script:
    changing a signed `.app` and also removes the hardened runtime so the bundled Microsoft
    .NET runtime can load. If `--deep` fails on the bundle, it signs the main executable with
    the existing entitlements plus `com.apple.security.cs.disable-library-validation` instead.
+   If macOS refuses every write ("Operation not permitted"), the script prints the App
+   Management hint from `permission_hint()`.
+
+The `.command` wrapper also tees the output to
+`~/Library/Application Support/MelvorModLoader/install.log`, so support can read the run after
+the Terminal window closes.
 
 `uninstall.sh` reverses 3–4 and re-signs again.
 

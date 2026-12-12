@@ -120,17 +120,48 @@ internal static class Bootstrap
         };
 
         string? fallback = null;
+        string? universal = null;
+        bool foundTopLevel = false;
         foreach (string root in roots)
         {
             if (!Directory.Exists(root)) continue;
 
-            foreach (string candidate in Directory.GetDirectories(root, "data_*"))
+            foreach (string candidate in GameDataDirs(root))
             {
                 if (!File.Exists(Path.Combine(candidate, GameAssembly + ".dll"))) continue;
+                foundTopLevel = true;
                 if (preferred.Length > 0 && candidate.EndsWith(preferred, StringComparison.OrdinalIgnoreCase))
                     return candidate;
+                if (candidate.Contains("_universal", StringComparison.OrdinalIgnoreCase))
+                    universal ??= candidate;
                 fallback ??= candidate;
             }
+        }
+
+        // Newer exports can move the data folder or give it a different suffix. Only scan
+        // the app tree when the usual locations did not contain the game assembly.
+        if (!foundTopLevel)
+        {
+            foreach (string root in roots)
+            {
+                if (!Directory.Exists(root)) continue;
+                foreach (string candidate in GameDataDirsDeep(root))
+                {
+                    if (!File.Exists(Path.Combine(candidate, GameAssembly + ".dll"))) continue;
+                    foundTopLevel = true;
+                    if (preferred.Length > 0 && candidate.EndsWith(preferred, StringComparison.OrdinalIgnoreCase))
+                        return candidate;
+                    if (candidate.Contains("_universal", StringComparison.OrdinalIgnoreCase))
+                        universal ??= candidate;
+                    fallback ??= candidate;
+                }
+            }
+        }
+
+        if (universal != null)
+        {
+            Log.Write($"Using the universal game data folder ({RuntimeInformation.ProcessArchitecture}): {universal}");
+            return universal;
         }
 
         if (fallback != null)
@@ -142,6 +173,29 @@ internal static class Bootstrap
 
         throw new DirectoryNotFoundException(
             $"The game's data folder was not found ({GameAssembly}.dll). Install the loader into the game folder.");
+    }
+
+    static IEnumerable<string> GameDataDirs(string root)
+    {
+        string[] dirs;
+        try { dirs = Directory.GetDirectories(root, "data_*"); }
+        catch { yield break; }
+        foreach (string dir in dirs) yield return dir;
+    }
+
+    static IEnumerable<string> GameDataDirsDeep(string root)
+    {
+        string[] dirs;
+        try
+        {
+            dirs = Directory.GetDirectories(root, "data_GamesByMalcs.Melvor2*", SearchOption.AllDirectories);
+        }
+        catch
+        {
+            yield break;
+        }
+
+        foreach (string dir in dirs) yield return dir;
     }
 
     public static void AddProbeDir(string directory)
