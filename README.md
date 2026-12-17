@@ -3,7 +3,7 @@
 # Mod Loader for MacOS
 
 An independent C# mod loader for **Melvor Idle 2** (Steam), packaged for macOS on Apple Silicon and Intel.
-Tested with game **0.11.8-alpha** (2 December 2026 update).
+Tested with game **0.11.9-alpha** (16 December 2026 update).
 
 > **macOS only.** This loader does not support Windows. For Windows, use
 > [Melvor Mod Loader by falorfrozen](https://github.com/falorfrozen-cmd/MelvorModLoader).

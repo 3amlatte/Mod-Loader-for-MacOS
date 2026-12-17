@@ -65,16 +65,21 @@ internal static class Bootstrap
         Loader.Begin();
     }
 
-    // The same four calls Godot makes for a C# game, with the game's assembly registered
-    // as the one holding its scripts. Kept out of line so game types resolve lazily.
+    // The same steps, in the same order, Godot generates as the entry point of every C# game,
+    // with the game's assembly registered as the one holding its scripts. Kept out of line so
+    // game types resolve lazily. Godot 4.8 (game 0.11.9) added Marshaling.Initialize: it reads
+    // the engine's String/Array memory layout, and without it every string the engine hands to
+    // C# is read at the wrong offsets (the game aborts right after the splash screen).
     [MethodImpl(MethodImplOptions.NoInlining)]
     static void StartGodot(nint godotDllHandle, nint outManagedCallbacks, nint unmanagedCallbacks, int unmanagedCallbacksSize)
     {
+        Godot.NativeInterop.NativeFuncs.Initialize(unmanagedCallbacks, unmanagedCallbacksSize);
+        Log.Stage("native functions initialized");
+        Godot.NativeInterop.Marshaling.Initialize();
+        Log.Stage("marshaling initialized");
         DllImportResolver resolver = new Godot.NativeInterop.GodotDllImportResolver(godotDllHandle).OnResolveDllImport;
         NativeLibrary.SetDllImportResolver(typeof(Godot.GodotObject).Assembly, resolver);
         Log.Stage("import resolver set");
-        Godot.NativeInterop.NativeFuncs.Initialize(unmanagedCallbacks, unmanagedCallbacksSize);
-        Log.Stage("native functions initialized");
         Godot.Bridge.ManagedCallbacks.Create(outManagedCallbacks);
         Log.Stage("managed callbacks created");
         Godot.Bridge.ScriptManagerBridge.LookupScriptsInAssembly(typeof(GamesByMalcs.Melvor2.Game).Assembly);

@@ -31,7 +31,7 @@ There is no installer app. The package uses a readable .command script instead:
 4. Start Melvor Idle 2 from Steam.
 
 The script finds the game, copies the loader into Contents/Resources, writes
-Contents/MacOS/override.cfg, always installs the required Mod Viewer 0.1.15, and re-signs the
+Contents/MacOS/override.cfg, always installs the required Mod Viewer 0.1.49, and re-signs the
 bundle ad-hoc. You do not need to find Contents/MacOS yourself. No game file is modified or
 replaced. If the game is elsewhere:
    bash install.sh "/path/to/the game.app"
@@ -51,7 +51,7 @@ The ~ means your home folder, not the Mac's /Library. In Terminal:
    mkdir -p "$HOME/Library/Application Support/MelvorModLoader/mods"
    open "$HOME/Library/Application Support/MelvorModLoader/mods"
 
-Tested with game 0.11.8-alpha (the 2 December 2026 update).
+Tested with game 0.11.9-alpha (the 16 December 2026 update, Godot 4.8).
 Steam updates replace the app, so reinstall the loader afterwards: run the GitHub installer, or
 repeat steps 3-7 for this manual package. If an update leaves an old override.cfg behind, the
 game can fail to start until the loader is reinstalled. The GitHub installer repairs that and

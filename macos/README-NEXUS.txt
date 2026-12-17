@@ -1,4 +1,4 @@
-Mod Loader for MacOS 1.0.12 for macOS (manual install)
+Mod Loader for MacOS 1.0.13 for macOS (manual install)
 =====================================================
 
 This is the Nexus package. It contains no installer scripts or .app bundles.

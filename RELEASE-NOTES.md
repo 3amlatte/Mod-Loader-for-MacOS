@@ -1,4 +1,4 @@
-# Mod Loader for MacOS 1.0.12
+# Mod Loader for MacOS 1.0.13
 
 An independent mod loader for **Melvor Idle 2**, packaged for macOS on Apple Silicon and Intel.
 
@@ -8,6 +8,20 @@ An independent mod loader for **Melvor Idle 2**, packaged for macOS on Apple Sil
 It implements the same public mod API as Melvor Mod Loader (`IMod`, `ModContext`,
 `GameAccess`, `ModWindow`, `Hotkeys`) so existing mod DLLs load unchanged. The
 implementation is new; it is not the original loader.
+
+## Changes in 1.0.13
+
+- Fixed startup on game **0.11.9-alpha** (the 16 December 2026 update), which moved the
+  game to Godot 4.8. Godot 4.8 needs `Marshaling.Initialize()` after
+  `NativeFuncs.Initialize(...)`; without it the engine's strings are read at the wrong
+  offsets and the game aborts right after the splash screen, before any mod loads.
+- Startup now follows Godot 4.8's generated entry-point order: native functions,
+  marshaling, import resolver, managed callbacks, then game script registration.
+- The startup stage log now records `marshaling initialized`.
+- Tested against the managed game code from **0.11.9-alpha** using the Windows build of
+  that game. The loader starts the updated game and mods load normally. The macOS bundle
+  itself is still experimental and has not been run on a physical Mac.
+- Bundled Mod Viewer updated to **0.1.49** (was 0.1.15). Backup Saver stays at **0.1.0**.
 
 ## Changes in 1.0.12
 
@@ -91,7 +105,7 @@ to break startup.
 - Uses Godot's standard `override.cfg` mechanism. No game file is modified or replaced.
 - The macOS package installs inside `Melvor Idle 2.app` and re-signs it ad-hoc; mods,
   settings, and logs stay in `~/Library/Application Support/MelvorModLoader`.
-- The macOS package includes **Mod Viewer 0.1.15** and **Backup Saver 0.1.0**.
+- The macOS package includes **Mod Viewer 0.1.49** and **Backup Saver 0.1.0**.
 - Backup Saver keeps the five newest save backups in
   `~/Library/Application Support/MelvorModLoader/backups`.
 - Installs with a readable `install.sh` script from Terminal; no unsigned installer `.app`.
@@ -106,7 +120,7 @@ There is no installer `.app`. The package uses readable `.command` scripts inste
 4. Start Melvor Idle 2 from Steam.
 
 If macOS blocks the `.command`, right-click it -> **Open**, or run `bash install.sh` in Terminal.
-The script finds the game, installs the required Mod Viewer 0.1.15, and re-signs the bundle
+The script finds the game, installs the required Mod Viewer 0.1.49, and re-signs the bundle
 ad-hoc. If the game is somewhere else: `bash install.sh "/path/to/Melvor Idle 2.app"`.
 
 ## Compatibility
@@ -116,10 +130,10 @@ contract existing mods reference. The product and implementation are Mod Loader 
 
 ## Package
 
-- `ModLoaderForMacOS-1.0.12-macos.zip` - SHA256
-  `26D3D91992C5C0558DD9A739FC1786618A52D60DCB2ED1F6DDE95EF2516CE2FA`
-- `ModLoaderForMacOS-1.0.12-macos-manual.zip` (Nexus, no installer scripts) - SHA256
-  `47197B0AF68DD002B4618C6784C8194C0EA820463EF367A3BC477F90F3ACDEC4`
+- `ModLoaderForMacOS-1.0.13-macos.zip` - SHA256
+  `BEA713B0C0CA6DE72AE365395D0100F0D1746AC3522F17B3700007274D3FB804`
+- `ModLoaderForMacOS-1.0.13-macos-manual.zip` (Nexus, no installer scripts) - SHA256
+  `7C67411CA554FAF54B736712DD9F23D8FBFB811D7CAFEE2D5AA542FD00B5CEA4`
 
 The macOS package is experimental and has not been run on a physical Mac. The loader and
 all 14 3am mods compile against this API.
